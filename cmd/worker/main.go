@@ -13,7 +13,10 @@ import (
 // Optional worker entry point for background jobs or message broker consumers (Kafka/RabbitMQ).
 func main() {
 	viperConfig := config.NewViper()
-	log := config.NewLogger(viperConfig)
+	log, closeLog := config.NewLogger(viperConfig)
+	defer func() {
+		_ = closeLog()
+	}()
 
 	if !viperConfig.GetBool("WORKER_ENABLED") {
 		log.Info("worker is disabled (set WORKER_ENABLED=true in .env to run)")

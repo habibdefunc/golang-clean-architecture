@@ -21,9 +21,9 @@ var (
 
 func init() {
 	viperConfig = config.NewViper()
-	log = config.NewLogger(viperConfig)
+	log, _ = config.NewLogger(viperConfig)
 	validate = config.NewValidator()
-	app = config.NewFiber(viperConfig)
+	app = config.NewFiber(viperConfig, log)
 	db = config.NewDatabase(viperConfig, log)
 
 	config.Bootstrap(&config.BootstrapConfig{

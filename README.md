@@ -17,7 +17,7 @@ Template starter project backend Golang menggunakan pola **Clean Architecture** 
 6. **Repository → Entity** — Repository menggunakan struct **Entity** sebagai representasi tabel database.
 7. **Repository → Database** — Repository mengeksekusi query ke database (**MySQL** / **PostgreSQL**) dengan `WithContext(ctx)`.
 8. **Use Case → Model** — Use Case mengonversi hasil **Entity** kembali ke **Model** lewat `internal/model/converter`.
-9. **Use Case → Gateway *(Opsional)*** — Use Case memanggil **Gateway** (`internal/gateway`) melalui *interface* untuk komunikasi keluar.
+9. **Use Case → Gateway *(Opsional)*** — Use Case memanggil **Gateway** (`internal/gateway-messaging`) melalui *interface* untuk komunikasi keluar.
 10. **Gateway → Model *(Opsional)*** — Gateway menggunakan **Model** sebagai payload event/request keluar.
 11. **Gateway → Downstream Service *(Opsional)*** — Gateway mengirim pesan/request ke **Downstream Service** (Kafka, RabbitMQ, Redis, atau API pihak ketiga).
 
@@ -54,7 +54,7 @@ golang-clean-architecture/
 │   │   ├── http/                 # Controllers, middleware, dan routes
 │   │   └── messaging/            # Messaging consumer (opsional)
 │   ├── entity/                   # Domain entity / tabel DB
-│   ├── gateway/                  # Outbound adapter (opsional)
+│   ├── gateway-messaging/        # Outbound messaging / HTTP adapter (opsional)
 │   ├── model/                    # Request/Response/Event DTO & converter
 │   ├── repository/               # Data access layer
 │   └── usecase/                  # Business logic, validasi, transaksi, interfaces
@@ -148,13 +148,31 @@ go test -v ./test/... -run TestHealthEndpoint
 
 ---
 
+## Logging
+
+Template ini menggunakan `log/slog` (Go standard library) dengan fitur bawaan:
+
+- **Propagasi `request_id` otomatis** dari HTTP middleware (`X-Request-Id`) ke `context.Context`, sehingga seluruh log di Controller, Use Case, Gateway, dan GORM membawa `request_id` yang sama.
+- **HTTP Request & Panic Recovery Middleware** mencatat `method`, `path`, `status`, `latency`, `ip`, `user_agent`, serta stacktrace saat panic.
+- **Redaksi field sensitif** otomatis (`password`, `token`, `secret`, `authorization`, `api_key`).
+- **Output fleksibel** melalui `.env`:
+
+| Variabel | Nilai | Keterangan |
+| :--- | :--- | :--- |
+| `LOG_LEVEL` | `debug`, `info`, `warn`, `error` | Default `info` (gunakan `info` di production) |
+| `LOG_FORMAT` | `json`, `text` | Default `json` |
+| `LOG_OUTPUT` | `stdout`, `file`, `both` | Default `stdout` (gunakan `stdout` di Docker/Cloud) |
+| `LOG_FILE` | `logs/app.log` | Lokasi file `.log` saat `LOG_OUTPUT=file` atau `both` |
+
+---
+
 ## Cara Mengembangkan Fitur Baru
 
 1. Buat migrasi tabel baru di `db/migrations/`.
 2. Tambah Entity di `internal/entity/`.
 3. Tambah Request/Response DTO di `internal/model/` dan konversinya di `internal/model/converter/`.
 4. Tambah Repository di `internal/repository/`.
-5. Tambah Gateway di `internal/gateway/` *(opsional)*.
+5. Tambah Gateway di `internal/gateway-messaging/` *(opsional)*.
 6. Tambah Use Case & interface di `internal/usecase/`.
 7. Tambah Controller di `internal/delivery/http/`, daftarkan route di `internal/delivery/http/route/route.go`, dan update `api/api-spec.json`.
 8. Wiring semua dependensi di `internal/config/app.go`.

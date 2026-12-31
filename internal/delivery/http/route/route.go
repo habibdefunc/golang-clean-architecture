@@ -2,13 +2,12 @@ package route
 
 import (
 	"log/slog"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/habibdefunc/golang-clean-architecture/internal/delivery/http"
+	"github.com/habibdefunc/golang-clean-architecture/internal/delivery/http/middleware"
 )
 
 type RouteConfig struct {
@@ -26,21 +25,11 @@ func (c *RouteConfig) Setup() {
 }
 
 func (c *RouteConfig) SetupGlobalMiddleware() {
-	c.App.Use(recover.New())
 	c.App.Use(requestid.New())
+	c.App.Use(middleware.NewRequestIDContextMiddleware())
+	c.App.Use(middleware.NewLoggerMiddleware(c.Log))
+	c.App.Use(middleware.NewRecoverMiddleware(c.Log))
 	c.App.Use(cors.New())
-	c.App.Use(func(ctx *fiber.Ctx) error {
-		start := time.Now()
-		err := ctx.Next()
-		c.Log.InfoContext(ctx.UserContext(), "http request",
-			slog.String("request_id", ctx.GetRespHeader(fiber.HeaderXRequestID)),
-			slog.String("method", ctx.Method()),
-			slog.String("path", ctx.Path()),
-			slog.Int("status", ctx.Response().StatusCode()),
-			slog.Duration("latency", time.Since(start)),
-		)
-		return err
-	})
 }
 
 func (c *RouteConfig) SetupGuestRoute() {

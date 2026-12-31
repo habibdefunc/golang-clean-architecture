@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"log/slog"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/habibdefunc/golang-clean-architecture/internal/model"
@@ -9,15 +10,15 @@ import (
 )
 
 // NewFiber creates a configured Fiber v2 application with centralized JSON error handling.
-func NewFiber(v *viper.Viper) *fiber.App {
+func NewFiber(v *viper.Viper, log *slog.Logger) *fiber.App {
 	return fiber.New(fiber.Config{
 		AppName:      v.GetString("APP_NAME"),
 		Prefork:      v.GetBool("APP_PREFORK"),
-		ErrorHandler: NewErrorHandler(),
+		ErrorHandler: NewErrorHandler(log),
 	})
 }
 
-func NewErrorHandler() fiber.ErrorHandler {
+func NewErrorHandler(log *slog.Logger) fiber.ErrorHandler {
 	return func(ctx *fiber.Ctx, err error) error {
 		code := fiber.StatusInternalServerError
 
@@ -37,6 +38,15 @@ func NewErrorHandler() fiber.ErrorHandler {
 			code = fiber.StatusConflict
 		case errors.Is(err, model.ErrInternalServer):
 			code = fiber.StatusInternalServerError
+		}
+
+		if log != nil && code >= fiber.StatusInternalServerError {
+			log.ErrorContext(ctx.UserContext(), "unhandled server error",
+				slog.String("method", ctx.Method()),
+				slog.String("path", ctx.Path()),
+				slog.Int("status", code),
+				slog.Any("error", err),
+			)
 		}
 
 		return ctx.Status(code).JSON(fiber.Map{

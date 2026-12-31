@@ -76,6 +76,8 @@ func (u *ExampleUseCase) Create(ctx context.Context, req *model.CreateExampleReq
 		return nil, model.ErrInternalServer
 	}
 
+	u.Log.InfoContext(ctx, "example created", slog.String("id", item.ID), slog.String("name", item.Name))
+
 	if u.Gateway != nil {
 		if err := u.Gateway.SendEvent(ctx, converter.ExampleToEvent(item, "created")); err != nil {
 			u.Log.WarnContext(ctx, "failed to dispatch example created event", slog.String("id", item.ID), slog.Any("error", err))
@@ -134,6 +136,8 @@ func (u *ExampleUseCase) Update(ctx context.Context, req *model.UpdateExampleReq
 		return nil, model.ErrInternalServer
 	}
 
+	u.Log.InfoContext(ctx, "example updated", slog.String("id", item.ID), slog.String("name", item.Name))
+
 	if u.Gateway != nil {
 		if err := u.Gateway.SendEvent(ctx, converter.ExampleToEvent(item, "updated")); err != nil {
 			u.Log.WarnContext(ctx, "failed to dispatch example updated event", slog.String("id", item.ID), slog.Any("error", err))
@@ -170,6 +174,8 @@ func (u *ExampleUseCase) Delete(ctx context.Context, req *model.DeleteExampleReq
 		u.Log.ErrorContext(ctx, "failed to commit delete example", slog.Any("error", err))
 		return model.ErrInternalServer
 	}
+
+	u.Log.InfoContext(ctx, "example deleted", slog.String("id", item.ID))
 
 	if u.Gateway != nil {
 		if err := u.Gateway.SendEvent(ctx, converter.ExampleToEvent(item, "deleted")); err != nil {

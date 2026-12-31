@@ -9,7 +9,7 @@ import (
 	"github.com/habibdefunc/golang-clean-architecture/internal/delivery/http"
 	"github.com/habibdefunc/golang-clean-architecture/internal/delivery/http/middleware"
 	"github.com/habibdefunc/golang-clean-architecture/internal/delivery/http/route"
-	"github.com/habibdefunc/golang-clean-architecture/internal/gateway"
+	messaging "github.com/habibdefunc/golang-clean-architecture/internal/gateway-messaging"
 	"github.com/habibdefunc/golang-clean-architecture/internal/repository"
 	"github.com/habibdefunc/golang-clean-architecture/internal/usecase"
 	"github.com/spf13/viper"
@@ -37,7 +37,7 @@ func Bootstrap(cfg *BootstrapConfig) {
 		if timeout <= 0 {
 			timeout = 10
 		}
-		exampleGateway = gateway.NewExampleHTTPGateway(
+		exampleGateway = messaging.NewExampleHTTPGateway(
 			cfg.Config.GetString("GATEWAY_BASE_URL"),
 			time.Duration(timeout)*time.Second,
 			cfg.Log,
